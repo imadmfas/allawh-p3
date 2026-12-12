@@ -107,6 +107,11 @@ const cyl = (p, rt, rb, h, c, x = 0, y = 0, z = 0, seg = 14) => shape(p, new T.C
 const cone = (p, r, h, c, x = 0, y = 0, z = 0, seg = 12) => shape(p, new T.ConeGeometry(r, h, seg), c, x, y, z);
 const basic = (c, o) => new T.MeshBasicMaterial(Object.assign({ color: c }, o || {}));
 const dbl = (c) => new T.MeshLambertMaterial({ color: c, side: T.DoubleSide });
+/* رعاية درهم: صور ثابتة هادئة على بعض المتاجر ولوحات قليلة في المدينة */
+const DHX = {}, DHP = ['biscuit', 'juice', 'chips', 'cake'], DHS = { biscuit: [2.3, 0.9], juice: [0.8, 1.46], chips: [1.14, 1.46], cake: [2.3, 1.28], logo: [0.66, 0.56] };
+let dhN = 0, dhB = 0;
+const dhMat = (id) => { const D = window.DIRHAM; if (!D) return null; if (!DHX[id]) { const t = new T.TextureLoader().load(D.url(id)); DHX[id] = new T.MeshBasicMaterial({ map: t, side: T.DoubleSide }); } return DHX[id]; };
+const dhPic = (g, id, x, y, z, k = 1) => { const m = dhMat(id); if (!m) return null; const [w, h] = DHS[id]; return shape(g, new T.PlaneGeometry(w * k, h * k), m, x, y, z); };
 const buildAvatar = (a) => {
   const g = new T.Group(), skin = SKIN[a.skin], hc = HAIRC[a.hc], sh = SHIRT[a.shirt], pa = PANTS[a.pants], P = {}, ink = '#3b2a1e';
   const limb = (x, y, r, len, c) => { const piv = new T.Group(); piv.position.set(x, y, 0); cyl(piv, r, r * 0.92, len, c, 0, -len / 2, 0); sph(piv, r, c); g.add(piv); return piv; };
@@ -168,7 +173,7 @@ const refreshAvatar = () => {
 const THEMES = {
   desert: { say: 'bk:science:l9-w01.mp3', floor: 0xf4d58d, path: 0xe9b872, wall: 0xcf9a5b, inner: ['cactus','rock','cactus','palm'], name: 'الصَّحْرَاءُ', icon: '🏜️', sky: 0xffd9a0, ground: 0xe9c46a, liquid: 0xb08968, plat: [0xd4a373, 0xe9b872, 0xc98b4f], gate: 0xbc6c25, props: ['cactus', 'palm', 'rock', 'dune', 'tent', 'cactus'] },
   forest: { say: 'bk:science:l9-w02.mp3', floor: 0x74c365, path: 0xc9a66b, wall: 0x8a5a3b, inner: ['bush','mushroom','tree','pine','bush'], name: 'الْغَابَةُ', icon: '🌳', sky: 0xa5d8ff, ground: 0x51a84b, liquid: 0x4dabf7, plat: [0x9c6b3f, 0x7fb069, 0xb08968], gate: 0x5c3a21, props: ['tree', 'pine', 'mushroom', 'bush', 'tree', 'pine'] },
-  city: { say: 'ui:ui-a7a9338196.mp3', floor: 0xced4da, path: 0xffe066, wall: 0xc0563f, inner: ['lamp','treeC','bench','plant'], name: 'مَدِينَةُ الْعُلُومِ', icon: '🏙️', sky: 0x8ecdf7, ground: 0x868e96, liquid: 0x3b5bdb, plat: [0xdee2e6, 0xffd43b, 0x74c0fc], gate: 0xe03131, props: ['building', 'building', 'lamp', 'carprop', 'building', 'treeC'] },
+  city: { say: 'ui:ui-a7a9338196.mp3', floor: 0xced4da, path: 0xffe066, wall: 0xc0563f, inner: ['lamp','treeC','bench','plant'], name: 'مَدِينَةُ الْعُلُومِ', icon: '🏙️', sky: 0x8ecdf7, ground: 0x868e96, liquid: 0x3b5bdb, plat: [0xdee2e6, 0xffd43b, 0x74c0fc], gate: 0xe03131, props: ['building', 'building', 'lamp', 'carprop', 'building', 'treeC', 'dhboard'] },
   mall: { say: 'bk:reading:u3-qaf-w15.mp3', floor: 0xfff5f7, path: 0xc5f6fa, wall: 0xd0bfff, inner: ['plant','bench','pillar','plant'], name: 'سُوْقٌ', icon: '🛍️', sky: 0xffe3ec, ground: 0xf1f3f5, liquid: 0x99e9f2, plat: [0xffa8a8, 0x91a7ff, 0x96f2d7, 0xffd8a8], gate: 0x7048e8, props: ['shop', 'shop', 'pillar', 'plant', 'shop', 'bench'] },
   park: { say: 'bk:reading:u3-lam-w12.mp3', floor: 0xb2f2bb, path: 0xffc9de, wall: 0xff8787, inner: ['balloon','candy','bush','balloon'], name: 'مَلْعَبٌ', icon: '🎡', sky: 0x99d9ff, ground: 0x8ce99a, liquid: 0x66d9e8, plat: [0xff8787, 0xffd43b, 0x66d9e8, 0xb197fc], gate: 0xf06595, props: ['balloon', 'tentp', 'carousel', 'balloon', 'candy', 'tentp'] },
 };
@@ -188,7 +193,8 @@ const PROPS = {
   building: (g, r) => { const h = 6 + r() * 10, w = 3 + r() * 2; const m = new T.MeshLambertMaterial({ color: PASTEL[Math.floor(r() * 8)], map: winTex() }); m.map = winTex(); box(g, w, h, w, m, 0, h / 2, 0); box(g, w + 0.3, 0.3, w + 0.3, 0x495057, 0, h + 0.15, 0); g.userData.far = 6; },
   lamp: (g) => { box(g, 0.14, 3.2, 0.14, 0x495057, 0, 1.6, 0); shape(g, new T.SphereGeometry(0.3, 8, 6), new T.MeshBasicMaterial({ color: 0xffe066 }), 0, 3.3, 0); },
   carprop: (g, r) => { const c = PASTEL[Math.floor(r() * 8)]; box(g, 1.2, 0.5, 2.4, c, 0, 0.55, 0); box(g, 1.05, 0.45, 1.2, 0xe7f5ff, 0, 1.0, -0.1); [[-0.6, 0.8], [0.6, 0.8], [-0.6, -0.8], [0.6, -0.8]].forEach(([x, z]) => box(g, 0.2, 0.5, 0.5, 0x212529, x, 0.25, z)); },
-  shop: (g, r) => { const c = PASTEL[Math.floor(r() * 8)]; box(g, 4, 3.4, 3, c, 0, 1.7, 0); box(g, 3, 1.8, 0.1, 0xe7f5ff, 0, 1.3, 1.52); for (let i = 0; i < 5; i++) box(g, 0.8, 0.2, 1, i % 2 ? 0xffffff : 0xff6b6b, -1.6 + i * 0.8, 2.6, 1.9); box(g, 2.4, 0.6, 0.12, 0x4a3426, 0, 3.1, 1.56); box(g, 0.5, 0.36, 0.14, [0xffd43b, 0x51cf66, 0xff6b6b][Math.floor(r() * 3)], -0.6, 3.1, 1.58); box(g, 0.9, 0.2, 0.14, 0xffffff, 0.4, 3.1, 1.58); g.userData.face = 1; g.userData.far = 3; },
+  shop: (g, r) => { const c = PASTEL[Math.floor(r() * 8)]; box(g, 4, 3.4, 3, c, 0, 1.7, 0); box(g, 3, 1.8, 0.1, 0xe7f5ff, 0, 1.3, 1.52); for (let i = 0; i < 5; i++) box(g, 0.8, 0.2, 1, i % 2 ? 0xffffff : 0xff6b6b, -1.6 + i * 0.8, 2.6, 1.9); box(g, 2.4, 0.6, 0.12, 0x4a3426, 0, 3.1, 1.56); box(g, 0.5, 0.36, 0.14, [0xffd43b, 0x51cf66, 0xff6b6b][Math.floor(r() * 3)], -0.6, 3.1, 1.58); box(g, 0.9, 0.2, 0.14, 0xffffff, 0.4, 3.1, 1.58); g.userData.face = 1; g.userData.far = 3;  if (window.DIRHAM && dhN++ % 3 === 0) { dhPic(g, DHP[(dhN >> 1) % 4], 0, 1.3, 1.58); dhPic(g, 'logo', -0.62, 3.1, 1.64); } },
+  dhboard: (g, r) => { if (!window.DIRHAM || dhB++ >= 3) return PROPS.building(g, r); [-1.7, 1.7].forEach((x) => box(g, 0.16, 3.2, 0.16, 0x495057, x, 1.6, 0)); box(g, 4.4, 2.3, 0.14, 0xffffff, 0, 4.1, 0); box(g, 4.6, 0.16, 0.2, 0xf2c94c, 0, 5.3, 0); const p = DHP[dhB % 4]; [1, -1].forEach((s) => { dhPic(g, 'logo', 1.35 * s, 4.15, 0.09 * s, 1.9).rotation.y = s < 0 ? 3.1416 : 0; dhPic(g, p, -0.55 * s, 4.1, 0.09 * s, p === 'juice' || p === 'chips' ? 1.3 : 1.15).rotation.y = s < 0 ? 3.1416 : 0; }); g.userData.face = 1; g.userData.far = 2; },
   pillar: (g) => { shape(g, new T.CylinderGeometry(0.4, 0.4, 6, 10), 0xffffff, 0, 3, 0); box(g, 1.1, 0.3, 1.1, 0xffd43b, 0, 0.15, 0); box(g, 1.1, 0.3, 1.1, 0xffd43b, 0, 5.9, 0); },
   plant: (g) => { shape(g, new T.CylinderGeometry(0.4, 0.3, 0.6, 8), 0xe8590c, 0, 0.3, 0); shape(g, new T.SphereGeometry(0.6, 8, 6), 0x37b24d, 0, 1.1, 0); },
   bench: (g) => { box(g, 1.8, 0.14, 0.6, 0xa47148, 0, 0.5, 0); box(g, 1.8, 0.6, 0.12, 0xa47148, 0, 0.9, -0.26); box(g, 0.14, 0.5, 0.5, 0x495057, -0.7, 0.25, 0); box(g, 0.14, 0.5, 0.5, 0x495057, 0.7, 0.25, 0); g.userData.face = 1; },
@@ -205,6 +211,7 @@ let world = null;
 const buildWorld = (themeId, seed) => {
   const th = THEMES[themeId], r = rngOf(seed), g = new T.Group(), boxes = [], cols = [], coins = [], gates = [], anim = [], pads = [], way = [];
   const flip = r() < 0.5 ? 1 : -1, doorX = [5, -6, 7, -5, 0].map((v) => v * flip), wz = [0, 1, 2, 3, 4].map((k) => -(18 + ZD * k)), zN = wz[4] - 22;
+  dhN = 0; dhB = 0;
   const chest = { x: 0, z: wz[4] - 13 }, river = { z0: 0, z1: 0, bx: 0 };
   const coin = (x, y, z, gem) => coins.push({ x, y, z, gem: !!gem, got: false });
   const solid = (x0, x1, z0, z1, top, c, base = 0) => { boxes.push({ x0, x1, z0, z1, top }); const m = box(g, x1 - x0, top - base, z1 - z0, c, (x0 + x1) / 2, (top + base) / 2, (z0 + z1) / 2); box(g, x1 - x0 + 0.06, 0.08, z1 - z0 + 0.06, shade(c, 1.25), (x0 + x1) / 2, top - 0.03, (z0 + z1) / 2); return m; };
@@ -511,7 +518,9 @@ const win = () => {
   const sk = skey(b, G.lesson); S.stars[sk] = Math.max(S.stars[sk] || 0, st); S.coins += 10; G.earned += 10;
   if (fresh) { S.own.push(b.gift); S.av[it.slot] = b.gift; }
   save(); setCoins();
+  const DH = window.DIRHAM, dhIt = DH && b.id !== 'islamic' && DH.earn('p3', 'play:' + sk) ? DH.take('p3') : null;
   setTimeout(() => {
+    const wd = $('#wDh'); if (wd) { wd.hidden = !dhIt; if (dhIt) wd.innerHTML = '<img src="' + DH.url(dhIt.id) + '" alt=""><span>وَمُلْصَقٌ فِي صُنْدُوقِكَ: ' + dhIt.n + '</span>'; }
     confetti(); $('#wGift').textContent = fresh ? it.icon : '🏆'; $('#wTitle').textContent = fresh ? it.name : 'أَحْسَنْتَ يَا بَطَلُ!';
     $('#wStars').textContent = stars(st); $('#wCoins').textContent = '+' + AR(G.earned); show('#win');
     Voice.play(fresh ? ['ui:ui-d0faea4f06.mp3', it.audio] : ['c-praise3.mp3', 'c-star1.mp3', 'ui:ui-0ebdead4f0.mp3']);
