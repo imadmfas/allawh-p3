@@ -273,18 +273,19 @@ try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; }
 /* ---------- التقدّم ---------- */
 const lessons = [];
 B.units.forEach((u, ui) => u.lessons.forEach((l, li) => { l._u = ui; l._i = li; lessons.push(l); }));
-const starsOf = (id) => ((prog[id] && prog[id].stars) || []).length;
-const totalStars = () => Object.values(prog).reduce((n, x) => n + ((x && x.stars) || []).length, 0);
-const maxStars = () => (lessons.length + B.units.length) * 3;
+// نجمة واحدة لكل درس مكتمل ولكل تحدٍّ. السجلات القديمة (حتى ثلاث نجوم) تُقرأ نجمة واحدة.
+const starsOf = (id) => (((prog[id] && prog[id].stars) || []).length ? 1 : 0);
+const totalStars = () => Object.keys(prog).reduce((n, id) => n + starsOf(id), 0);
+const maxStars = () => lessons.length + B.units.length;
 const coins = () => store.get(CK, 0);
 const addCoins = (n) => store.set(CK, coins() + n);
-const level = () => 1 + Math.floor(totalStars() / 12);
-function record(id, stars) {
-  const old = starsOf(id);
-  if (stars > old) prog[id] = { stars: Array(stars).fill(1), t: Date.now() };
-  else prog[id] = Object.assign(prog[id] || {}, { t: Date.now(), stars: (prog[id] && prog[id].stars) || [] });
+const level = () => 1 + Math.floor(totalStars() / 4);
+// يُستدعى عند إكمال الدرس كله، ويعيد 1 في المرة الأولى فقط
+function record(id) {
+  const first = !starsOf(id);
+  prog[id] = Object.assign(prog[id] || {}, { t: Date.now() }, first ? { stars: [1] } : {});
   store.set(PK, prog);
-  return Math.max(0, stars - old);
+  return first ? 1 : 0;
 }
 const nextLesson = () => lessons.find((l) => !starsOf(l.id)) || null;
 
@@ -337,6 +338,7 @@ const PRAISE = EN ? ['Great!', 'Well done!', 'Super!', 'Excellent!'] : ['أحس�
 const TRY = EN ? 'Try again' : 'حاول مرة أخرى';
 
 /* ---------- الخريطة ---------- */
+const sign = (ui) => (window.DIRHAM && window.DIRHAM.sign && !QUIET ? `<div style="display:flex;justify-content:center;position:relative;z-index:1;margin:18px 0 4px;--dhw:min(210px,56vw)">${window.DIRHAM.sign(ui)}</div>` : '');
 function viewMap() {
   const nx = nextLesson();
   const ts = totalStars(), lv = level();
@@ -359,12 +361,12 @@ function viewMap() {
       h += `<a class="node ${s ? 'done' : ''} ${isNext ? 'cur' : ''}" href="#/s/${l.id}" style="--nc:${w.c};transform:translateX(${off}px)">
         ${isNext ? `<span class="me">${avE((AVATARS[(profile && profile.av) || 0] || AVATARS[0])[0], 1)}</span>` : ''}
         <span class="dot"><span class="n">${AR(li + 1)}</span>${l.e || w.e}</span>
-        <span class="stars">${[1, 2, 3].map((k) => `<span class="${k <= s ? 'on' : ''}">★</span>`).join('')}</span>
+        <span class="stars"><span class="${s ? 'on' : ''}">★</span></span>
         <span class="nt">${T(l.title)}</span></a>`;
     });
     const bs = starsOf('boss' + ui);
     h += `<a class="node boss ${bs ? 'done' : ''}" href="#/b/${ui}" style="--nc:#e67700"><span class="dot">${bs ? '🏆' : '👑'}</span>
-      <span class="stars">${[1, 2, 3].map((k) => `<span class="${k <= bs ? 'on' : ''}">★</span>`).join('')}</span><span class="nt">تحدّي ${esc(w.n)}</span></a></div></section>`;
+      <span class="stars"><span class="${bs ? 'on' : ''}">★</span></span><span class="nt">تحدّي ${esc(w.n)}</span></a></div>${sign(ui)}</section>`;
   });
   h += `<p class="foot">${esc(B.sourceNote || '')}<br>إعداد البروفيسور عماد محمد فرحان، باستعمال المساعد الذكي كلاود (Claude)</p>`;
   app.innerHTML = h; bindTop();
@@ -396,7 +398,7 @@ function viewBag() {
     }).join('')}<a href="#/b/${ui}" style="width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font-size:34px;background:${bs ? '#ffe066' : '#f1f3f5'};${bs ? '' : 'filter:grayscale(1);opacity:.45'}">🏆</a></div></div>`;
   });
   const DH = window.DIRHAM;
-  if (DH && !QUIET) { const own = DH.owned('p3'); h += `<div class="card"><h3>🏷️ مُلْصَقَاتُ دِرْهَمٍ <small style="opacity:.6;font-size:14px">${AR(own.length)} من ${AR(DH.items.length)}</small></h3><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${DH.items.map((it) => `<span title="${own.includes(it.id) ? esc(it.n) : '؟'}" style="width:64px;height:64px;border-radius:16px;background:#fff url('${DH.url(it.id)}') center/contain no-repeat;box-shadow:0 4px 0 ${own.includes(it.id) ? '#f0c419' : '#dee2e6'};${own.includes(it.id) ? '' : 'filter:grayscale(1);opacity:.35'}"></span>`).join('')}</div><small style="opacity:.6">تُجمع بالفوز في تحدّيات العوالم</small></div>`; }
+  if (DH && !QUIET) { const own = DH.owned(B.grade); h += `<div class="card"><h3>🏷️ مُلْصَقَاتُ دِرْهَمٍ <small style="opacity:.6;font-size:14px">${AR(own.length)} من ${AR(DH.items.length)}</small></h3><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${DH.items.map((it) => `<span title="${own.includes(it.id) ? esc(it.n) : '؟'}" style="width:92px;height:92px;border-radius:16px;background:#fff url('${DH.url(it.id)}') center/contain no-repeat;box-shadow:0 4px 0 ${own.includes(it.id) ? '#f0c419' : '#dee2e6'};${own.includes(it.id) ? '' : 'filter:grayscale(1);opacity:.35'}"></span>`).join('')}</div><small style="opacity:.6">تُجمع بإكمال الدروس</small></div>`; }
   app.innerHTML = h; bindTop(); window.scrollTo(0, 0);
 }
 
@@ -433,13 +435,13 @@ function viewStage(id, tab) {
   tab = tab || (hasLearn ? 'learn' : 'play');
   let h = topbar(B.title, '#/');
   h += `<div class="stagehead"><span class="em">${l.e || w.e}</span><div><h2>${T(l.title)}</h2><small>${esc(B.units[l._u].title)}${l.pages ? ' · صفحات الكتاب ' + dg(l.pages) : ''}</small>
-    <div class="stars">${[1, 2, 3].map((k) => `<span class="${k <= s ? 'on' : ''}">★</span>`).join('')}</div></div></div>`;
+    <div class="stars"><span class="${s ? 'on' : ''}">★</span></div></div></div>`;
   if (hasLearn) h += `<div class="tabs"><button aria-pressed="${tab === 'learn'}" data-tab="learn">📖 تعلّم</button><button aria-pressed="${tab === 'play'}" data-tab="play">🎮 العب (${AR(l.q.length)})</button></div>`;
   if (tab === 'learn') {
     h += `<div id="learn">${l.learn.map(learnCard).join('')}</div><div class="row"><button class="btn go" id="toPlay">🎮 هيا نلعب</button></div>`;
   } else {
     h += `<div class="card" style="text-align:center"><div style="font-size:60px">${w.e}</div><b style="font-size:22px">${AR(l.q.length)} ${l.q.length > 10 ? 'تحديًا' : 'تحديات'} في ${esc(w.n)}</b>
-      <p style="margin:6px 0">أجب من المحاولة الأولى لتجمع ثلاث نجوم ⭐⭐⭐</p><button class="btn go" id="start">▶ ابدأ اللعب</button></div>`;
+      <p style="margin:6px 0">أكمل الدرس كله لتنال نجمته ⭐</p><button class="btn go" id="start">▶ ابدأ اللعب</button></div>`;
   }
   app.innerHTML = h; bindTop(); bindSay(app);
   app.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { SFX.tap(); Voice.stop(); viewStage(id, b.dataset.tab); }));
@@ -476,7 +478,7 @@ function viewPlay() {
   window.scrollTo(0, 0);
 }
 function answered(q, first) {
-  if (first) { run.perfect++; SFX.ok(); flash(PRAISE[Math.floor(Math.random() * PRAISE.length)], '#2b8a3e'); confetti(10); }
+  if (first) { run.perfect++; SFX.ok(); flash(PRAISE[Math.floor(Math.random() * PRAISE.length)], '#2b8a3e'); }
   else { run.wrong++; SFX.ok(); }
   if (q.h) { const e = el('div', 'expl', '💡 ' + T(q.h)); $('#qb').appendChild(e); }
   const nx = $('#nx'); nx.classList.remove('hide');
@@ -484,22 +486,21 @@ function answered(q, first) {
 }
 function finish() {
   const { qs, perfect, meta } = run;
-  const miss = qs.length - perfect;
-  const stars = miss <= Math.max(1, Math.round(qs.length * 0.1)) ? 3 : miss <= Math.round(qs.length * 0.35) ? 2 : 1;
-  const gained = record(meta.id, stars);
-  const DH = window.DIRHAM, dhIt = DH && meta.boss && !QUIET && DH.earn('p3', B.id + ':' + meta.id) ? DH.take('p3') : null;
-  const c = stars * 5 + gained * 5 + (meta.boss ? 10 : 0); addCoins(c);
+  const great = qs.length - perfect <= Math.max(1, Math.round(qs.length * 0.1));
+  const gained = record(meta.id);
+  const DH = window.DIRHAM, dhIt = DH && gained && !QUIET && DH.earn(B.grade, B.id + ':' + meta.id) ? DH.take(B.grade) : null;
+  const c = gained ? (meta.boss ? 10 : 5) : 0; if (c) addCoins(c); // النقاط مرة واحدة لكل درس
   const nl = meta.l ? lessons[lessons.indexOf(meta.l) + 1] : null;
   let h = topbar(meta.title, '#/');
-  h += `<div class="result"><div class="big">${meta.boss ? '🏆' : stars === 3 ? '🥇' : stars === 2 ? '🥈' : '🥉'}</div>
-    <div class="stars">${[1, 2, 3].map((k) => `<span class="${k <= stars ? 'on' : ''}">★</span>`).join('')}</div>
-    <h2>${stars === 3 ? 'مذهل! ثلاث نجوم' : stars === 2 ? 'رائع! نجمتان' : 'أحسنت! نجمة'}${profile ? ' يا ' + esc(profile.name) : ''}</h2>
-    <p>أجبت ${AR(perfect)} من ${AR(qs.length)} من المحاولة الأولى · ربحت 🪙 ${AR(c)}</p>
-    ${meta.l && meta.l.e ? `<div class="card" style="display:inline-block;padding:10px 26px"><span style="font-size:48px">${meta.l.e}</span><br><b>ملصق جديد في حقيبتك</b></div>` : ''}
-    ${dhIt ? `<div class="card" style="display:inline-flex;align-items:center;gap:12px;padding:8px 18px"><img src="${DH.url(dhIt.id)}" alt="" style="height:70px;max-width:130px;object-fit:contain;border-radius:10px"><span>ومُلصق في صندوقك<br><b>${esc(dhIt.n)}</b></span></div>` : ''}
+  h += `<div class="result"><div class="big">${meta.boss ? '🏆' : '🏅'}</div>
+    <div class="stars"><span class="on">★</span></div>
+    <h2>${great ? 'مذهل! أكملت الدرس' : 'أحسنت! أكملت الدرس'}${profile ? ' يا ' + esc(profile.name) : ''}</h2>
+    <p>أجبت ${AR(perfect)} من ${AR(qs.length)} من المحاولة الأولى${c ? ` · ربحت 🪙 ${AR(c)}` : ''}</p>
+    ${gained && meta.l && meta.l.e ? `<div class="card" style="display:inline-block;padding:10px 26px"><span style="font-size:48px">${meta.l.e}</span><br><b>ملصق جديد في حقيبتك</b></div>` : ''}
+    ${dhIt ? `<div class="card" style="display:inline-flex;align-items:center;gap:12px;padding:8px 18px"><img src="${DH.url(dhIt.id)}" alt="" style="height:130px;max-width:210px;object-fit:contain;border-radius:10px"><span>ومُلصق في صندوقك<br><b>${esc(dhIt.n)}</b></span></div>` : ''}
     <div class="row">${nl ? `<button class="btn go" data-go="#/s/${nl.id}">▶ المرحلة التالية</button>` : ''}<button class="btn alt" id="again">🔁 العب مرة أخرى</button><button class="btn alt" data-go="#/">🗺️ الخريطة</button></div></div>`;
   app.innerHTML = h; bindTop(); SFX.win(); confetti(40);
-  if (sets.voice) Voice.say(stars === 3 ? 'مذهل! ثلاث نجوم' : 'أحسنت!', 'ar');
+  if (sets.voice) Voice.say(great ? 'مذهل! أكملت الدرس' : 'أحسنت! أكملت الدرس', 'ar');
   $('#again').onclick = () => { run = { qs: shuffle(qs), meta, i: 0, perfect: 0, wrong: 0 }; viewPlay(); };
   run = null; history.replaceState(null, '', '#/r');
 }

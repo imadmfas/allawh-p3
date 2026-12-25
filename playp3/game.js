@@ -14,7 +14,7 @@ try { if (!localStorage.getItem(KEY) && localStorage.getItem('mk-play-v1')) { co
 const S = { av: { skin: 1, hair: 'short', hc: 0, face: 0, shirt: 1, pants: 0, hat: 'none', back: 'none', pet: 'none' }, coins: 0, own: ['none', 'cap', 'backpack'], stars: {}, made: false };
 try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.av) Object.assign(S, o, { av: Object.assign(S.av, o.av) }); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-const setCoins = () => document.querySelectorAll('.coins').forEach((e) => { e.textContent = AR(S.coins); });
+const setCoins = () => document.querySelectorAll('.coins').forEach((e) => { e.textContent = AR(e.closest('#hud') ? G.earned : S.coins); }); // أثناء اللعب يظهر ما جُمع في هذا الدرس، ولا يُسجَّل إلا بإكماله
 
 /* ---------- الصوت ---------- */
 const BASE = './';
@@ -109,8 +109,8 @@ const basic = (c, o) => new T.MeshBasicMaterial(Object.assign({ color: c }, o ||
 const dbl = (c) => new T.MeshLambertMaterial({ color: c, side: T.DoubleSide });
 /* رعاية درهم: صور ثابتة هادئة على بعض المتاجر ولوحات قليلة في المدينة */
 const DHX = {}, DHP = ['biscuit', 'juice', 'chips', 'cake'], DHS = { biscuit: [2.3, 0.9], juice: [0.8, 1.46], chips: [1.14, 1.46], cake: [2.3, 1.28], logo: [0.66, 0.56] };
-let dhN = 0, dhB = 0;
-const dhMat = (id) => { const D = window.DIRHAM; if (!D) return null; if (!DHX[id]) { const t = new T.TextureLoader().load(D.url(id)); DHX[id] = new T.MeshBasicMaterial({ map: t, side: T.DoubleSide }); } return DHX[id]; };
+let dhN = 0, dhB = 0, dhOn = true; // لا لوحات في عوالم التربية الإسلامية
+const dhMat = (id) => { const D = window.DIRHAM; if (!D || !dhOn) return null; if (!DHX[id]) { const t = new T.TextureLoader().load(D.url(id)); DHX[id] = new T.MeshBasicMaterial({ map: t, side: T.DoubleSide }); } return DHX[id]; };
 const dhPic = (g, id, x, y, z, k = 1) => { const m = dhMat(id); if (!m) return null; const [w, h] = DHS[id]; return shape(g, new T.PlaneGeometry(w * k, h * k), m, x, y, z); };
 const buildAvatar = (a) => {
   const g = new T.Group(), skin = SKIN[a.skin], hc = HAIRC[a.hc], sh = SHIRT[a.shirt], pa = PANTS[a.pants], P = {}, ink = '#3b2a1e';
@@ -193,8 +193,8 @@ const PROPS = {
   building: (g, r) => { const h = 6 + r() * 10, w = 3 + r() * 2; const m = new T.MeshLambertMaterial({ color: PASTEL[Math.floor(r() * 8)], map: winTex() }); m.map = winTex(); box(g, w, h, w, m, 0, h / 2, 0); box(g, w + 0.3, 0.3, w + 0.3, 0x495057, 0, h + 0.15, 0); g.userData.far = 6; },
   lamp: (g) => { box(g, 0.14, 3.2, 0.14, 0x495057, 0, 1.6, 0); shape(g, new T.SphereGeometry(0.3, 8, 6), new T.MeshBasicMaterial({ color: 0xffe066 }), 0, 3.3, 0); },
   carprop: (g, r) => { const c = PASTEL[Math.floor(r() * 8)]; box(g, 1.2, 0.5, 2.4, c, 0, 0.55, 0); box(g, 1.05, 0.45, 1.2, 0xe7f5ff, 0, 1.0, -0.1); [[-0.6, 0.8], [0.6, 0.8], [-0.6, -0.8], [0.6, -0.8]].forEach(([x, z]) => box(g, 0.2, 0.5, 0.5, 0x212529, x, 0.25, z)); },
-  shop: (g, r) => { const c = PASTEL[Math.floor(r() * 8)]; box(g, 4, 3.4, 3, c, 0, 1.7, 0); box(g, 3, 1.8, 0.1, 0xe7f5ff, 0, 1.3, 1.52); for (let i = 0; i < 5; i++) box(g, 0.8, 0.2, 1, i % 2 ? 0xffffff : 0xff6b6b, -1.6 + i * 0.8, 2.6, 1.9); box(g, 2.4, 0.6, 0.12, 0x4a3426, 0, 3.1, 1.56); box(g, 0.5, 0.36, 0.14, [0xffd43b, 0x51cf66, 0xff6b6b][Math.floor(r() * 3)], -0.6, 3.1, 1.58); box(g, 0.9, 0.2, 0.14, 0xffffff, 0.4, 3.1, 1.58); g.userData.face = 1; g.userData.far = 3;  if (window.DIRHAM && dhN++ % 3 === 0) { dhPic(g, DHP[(dhN >> 1) % 4], 0, 1.3, 1.58); dhPic(g, 'logo', -0.62, 3.1, 1.64); } },
-  dhboard: (g, r) => { if (!window.DIRHAM || dhB++ >= 3) return PROPS.building(g, r); [-1.7, 1.7].forEach((x) => box(g, 0.16, 3.2, 0.16, 0x495057, x, 1.6, 0)); box(g, 4.4, 2.3, 0.14, 0xffffff, 0, 4.1, 0); box(g, 4.6, 0.16, 0.2, 0xf2c94c, 0, 5.3, 0); const p = DHP[dhB % 4]; [1, -1].forEach((s) => { dhPic(g, 'logo', 1.35 * s, 4.15, 0.09 * s, 1.9).rotation.y = s < 0 ? 3.1416 : 0; dhPic(g, p, -0.55 * s, 4.1, 0.09 * s, p === 'juice' || p === 'chips' ? 1.3 : 1.15).rotation.y = s < 0 ? 3.1416 : 0; }); g.userData.face = 1; g.userData.far = 2; },
+  shop: (g, r) => { const c = PASTEL[Math.floor(r() * 8)]; box(g, 4, 3.4, 3, c, 0, 1.7, 0); box(g, 3, 1.8, 0.1, 0xe7f5ff, 0, 1.3, 1.52); for (let i = 0; i < 5; i++) box(g, 0.8, 0.2, 1, i % 2 ? 0xffffff : 0xff6b6b, -1.6 + i * 0.8, 2.6, 1.9); box(g, 2.4, 0.6, 0.12, 0x4a3426, 0, 3.1, 1.56); box(g, 0.5, 0.36, 0.14, [0xffd43b, 0x51cf66, 0xff6b6b][Math.floor(r() * 3)], -0.6, 3.1, 1.58); box(g, 0.9, 0.2, 0.14, 0xffffff, 0.4, 3.1, 1.58); g.userData.face = 1; g.userData.far = 3;  if (window.DIRHAM && dhOn && dhN++ % 2 === 0) { const p = DHP[(dhN >> 1) % 4]; dhPic(g, p, 0, 1.3, 1.62, p === 'juice' || p === 'chips' ? 1.2 : 1.3); dhPic(g, 'logo', -0.62, 3.1, 1.64); } },
+  dhboard: (g, r) => { if (!window.DIRHAM || !dhOn || dhB++ >= 3) return PROPS.building(g, r); [-1.7, 1.7].forEach((x) => box(g, 0.16, 3.2, 0.16, 0x495057, x, 1.6, 0)); box(g, 4.4, 2.3, 0.14, 0xffffff, 0, 4.1, 0); box(g, 4.6, 0.16, 0.2, 0xf2c94c, 0, 5.3, 0); const p = DHP[dhB % 4]; [1, -1].forEach((s) => { dhPic(g, 'logo', 1.35 * s, 4.15, 0.09 * s, 1.9).rotation.y = s < 0 ? 3.1416 : 0; dhPic(g, p, -0.55 * s, 4.1, 0.09 * s, p === 'juice' || p === 'chips' ? 1.3 : 1.15).rotation.y = s < 0 ? 3.1416 : 0; }); g.userData.face = 1; g.userData.far = 2; },
   pillar: (g) => { shape(g, new T.CylinderGeometry(0.4, 0.4, 6, 10), 0xffffff, 0, 3, 0); box(g, 1.1, 0.3, 1.1, 0xffd43b, 0, 0.15, 0); box(g, 1.1, 0.3, 1.1, 0xffd43b, 0, 5.9, 0); },
   plant: (g) => { shape(g, new T.CylinderGeometry(0.4, 0.3, 0.6, 8), 0xe8590c, 0, 0.3, 0); shape(g, new T.SphereGeometry(0.6, 8, 6), 0x37b24d, 0, 1.1, 0); },
   bench: (g) => { box(g, 1.8, 0.14, 0.6, 0xa47148, 0, 0.5, 0); box(g, 1.8, 0.6, 0.12, 0xa47148, 0, 0.9, -0.26); box(g, 0.14, 0.5, 0.5, 0x495057, -0.7, 0.25, 0); box(g, 0.14, 0.5, 0.5, 0x495057, 0.7, 0.25, 0); g.userData.face = 1; },
@@ -232,7 +232,7 @@ const buildWorld = (themeId, seed) => {
   const nearPath = (x, z, d) => allSeg.some(([a, b]) => dSeg(x, z, a, b) < d);
   const inRiver = (z, m = 0) => z > river.z0 - m && z < river.z1 + m;
   const pg = new T.CylinderGeometry(0.55, 0.55, 0.03, 10), pm = mat(th.path);
-  allSeg.forEach(([a, b]) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.9); for (let i = 0; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; if (!inRiver(z, 0.2)) shape(g, pg, pm, x + (r() - 0.5) * 0.3, 0.02, z); if (i % 2 === 0 && i > 1 && i < n - 1 && !inRiver(z, 0.6)) coin(x, 0.9, z); } });
+  allSeg.forEach(([a, b]) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.9); for (let i = 0; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; if (!inRiver(z, 0.2)) shape(g, pg, pm, x + (r() - 0.5) * 0.3, 0.02, z); if (i % 6 === 2 && i < n - 1 && !inRiver(z, 0.6)) coin(x, 0.9, z); } });
   // النهر والجسر وأحجار العبور
   pl(HALF * 2 + 1, river.z1 - river.z0, th.liquid, 0, -0.45, (river.z0 + river.z1) / 2); box(g, HALF * 2 + 1, 0.5, 0.2, shade(th.floor, 0.8), 0, -0.25, river.z0); box(g, HALF * 2 + 1, 0.5, 0.2, shade(th.floor, 0.8), 0, -0.25, river.z1);
   solid(river.bx - 1.3, river.bx + 1.3, river.z0 - 0.4, river.z1 + 0.4, 0.14, 0xa47148, -0.5);
@@ -256,6 +256,13 @@ const buildWorld = (themeId, seed) => {
     const bm = basic('#ffe066', { transparent: true, opacity: 0.28, depthWrite: false }); gt.beam = cyl(g, 0.9, 0.9, 14, bm, x, 7, z + 1.6, 16);
     gt.arrow = cone(g, 0.35, 0.7, basic('#ffd43b'), x, 6.6, z + 0.5, 4); gt.arrow.rotation.x = 3.14;
   });
+  // لوحات درهم: على جدران البوابات الأولى والثالثة والخامسة، في الجهة الأوسع من الجدار، مواجهةً للاعب
+  if (window.DIRHAM && dhOn) gates.forEach((gt) => {
+    if (gt.idx % 2) return; const s = gt.x > 0 ? -1 : 1, bx = gt.x + s * 5.2, q = new T.Group(), id = DHP[((gt.idx >> 1) + seed) % 4], tall = id === 'juice' || id === 'chips';
+    q.position.set(bx, 0, gt.z + 0.55); [-2.2, 2.2].forEach((x) => box(q, 0.18, 5.3, 0.18, 0x495057, x, 2.65, -0.1));
+    box(q, 5.6, 3.5, 0.12, 0xf2c94c, 0, 3.7, 0); box(q, 5.3, 3.2, 0.14, 0xffffff, 0, 3.7, 0.02);
+    dhPic(q, id, -0.95, 3.7, 0.12, tall ? 2 : 1.4); dhPic(q, 'logo', 1.6, 3.7, 0.12, 2.5); g.add(q);
+  });
   // أسوار جانبية
   for (let z = 6; z > zN - 1; z -= 2) [-1, 1].forEach((s) => { cyl(g, 0.12, 0.14, 1.1, th.wall, s * (HALF + 0.5), 0.55, z, 6); sph(g, 0.16, shade(th.wall, 1.2), s * (HALF + 0.5), 1.15, z); });
   [-1, 1].forEach((s) => { box(g, 0.1, 0.12, L, shade(th.wall, 0.85), s * (HALF + 0.5), 0.8, (6 + zN) / 2); box(g, 0.1, 0.12, L, shade(th.wall, 0.85), s * (HALF + 0.5), 0.4, (6 + zN) / 2); });
@@ -272,7 +279,7 @@ const buildWorld = (themeId, seed) => {
   const tp = { x: doorX[2] > 0 ? -7 : 7, z: wz[1] - 10 }; pads.push({ x: tp.x, z: tp.z, r: 1.15 }); cyl(g, 1.3, 1.3, 0.3, 0x495057, tp.x, 0.15, tp.z, 18); pads[0].m = cyl(g, 1.1, 1.1, 0.1, 0xff6b6b, tp.x, 0.33, tp.z, 18); boxes.push({ x0: tp.x - 0.95, x1: tp.x + 0.95, z0: tp.z - 0.95, z1: tp.z + 0.95, top: 0.34 });
   for (let i = 0; i < 5; i++) coin(tp.x, 2 + i * 0.8, tp.z, i === 4);
   const fo = { x: doorX[4] === 0 ? 7 * flip : 0, z: wz[3] - 11 }; cyl(g, 1.9, 2.1, 0.5, 0xdee2e6, fo.x, 0.25, fo.z, 18); cyl(g, 1.6, 1.6, 0.1, th.liquid, fo.x, 0.5, fo.z, 18); cyl(g, 0.3, 0.4, 1.5, 0xdee2e6, fo.x, 1.0, fo.z, 10); sph(g, 0.5, basic('#99e9f2', { transparent: true, opacity: 0.7 }), fo.x, 1.9, fo.z); cols.push({ x: fo.x, z: fo.z, r: 2.2 });
-  for (let i = 0; i < 10; i++) coin(fo.x + Math.cos(i * 0.628) * 3.2, 0.9, fo.z + Math.sin(i * 0.628) * 3.2);
+  for (let i = 0; i < 4; i++) coin(fo.x + Math.cos(i * 1.5708) * 3.2, 0.9, fo.z + Math.sin(i * 1.5708) * 3.2);
   for (let k = 0; k < 5; k++) for (let i = 0; i < 2; i++) { const s = spot(k); if (s) crate(s.x, s.z, 0.5); }
   // ديكور داخلي وخارجي
   for (let k = 0; k < 5; k++) for (let i = 0; i < 9; i++) { const s = spot(k); if (!s) continue; const kind = th.inner[Math.floor(r() * th.inner.length)], q = new T.Group(); PROPS[kind](q, r); q.position.set(s.x, 0, s.z); q.rotation.y = r() * 6; g.add(q); cols.push({ x: s.x, z: s.z, r: kind === 'bench' ? 1 : 0.7 }); if (q.userData.bob != null) anim.push({ bob: q, t: q.userData.bob }); }
@@ -352,7 +359,7 @@ const drawTabs = () => {
 const showCreator = () => { toStudio(); ['#hub', '#maps', '#win', '#lessons'].forEach((i) => show(i, false)); show('#creator'); setCoins(); drawTabs(); Voice.play(S.made ? 'ui:ui-ddbed9a3c3.mp3' : ['ui:ui-63425e1b8e.mp3', 'ui:ui-ddbed9a3c3.mp3']); };
 
 /* ---------- الكتب والخرائط ---------- */
-const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+const stars = (n) => (n ? '★' : '☆'); // نجمة واحدة لكل درس مكتمل
 const skey = (b, l) => b.id + ':' + l.id;
 const showHub = (first) => {
   toStudio(); ['#creator', '#maps', '#win', '#lessons'].forEach((i) => show(i, false)); show('#hub'); setCoins(); G.book = null;
@@ -395,6 +402,7 @@ const drawDots = () => { const d = $('#dots'); d.innerHTML = ''; world.gates.for
 const startLevel = (b, les, themeId) => {
   Voice.stop(); ['#maps', '#hub', '#creator', '#win', '#lessons'].forEach((i) => show(i, false));
   studio.visible = false; if (world) scene.remove(world.g);
+  dhOn = b.id !== 'islamic';
   world = buildWorld(themeId, BOOKS.indexOf(b) * 977 + b.lessons.indexOf(les) * 31 + Object.keys(THEMES).indexOf(themeId) * 13 + 5); scene.add(world.g);
   const off = TEST ? 0 : Math.floor(Math.random() * les.q.length); G.qs = [0, 1, 2, 3, 4].map((k) => les.q[(off + k) % les.q.length]); G.lesson = les;
   Object.assign(G.p, { x: 0, z: 2, y: 0, vy: 0, ground: true, sx: 0, sz: 2, dir: Math.PI, wi: 0, stuck: 0 }); G.book = b; G.theme = themeId; G.wrong = 0; G.earned = 0; G.lidOpen = 0; G.mode = 'run'; G.in.x = G.in.z = 0; G.in.jump = false;
@@ -454,7 +462,7 @@ const step = (dt) => {
   } else p.ground = false;
   if (p.y < -0.7) { SFX.splash(); p.x = p.sx; p.z = p.sz; p.y = 2.2; p.vy = 0; }
   if (G.mode !== 'run') return;
-  for (const c of w.coins) if (!c.got && Math.abs(c.x - p.x) < 0.75 && Math.abs(c.z - p.z) < 0.75 && Math.abs(c.y - (p.y + 0.8)) < 1.1) { c.got = true; c.m.visible = false; const v = c.gem ? 10 : 1; S.coins += v; G.earned += v; setCoins(); if (c.gem) SFX.gem(); else SFX.coin(); }
+  for (const c of w.coins) if (!c.got && Math.abs(c.x - p.x) < 0.75 && Math.abs(c.z - p.z) < 0.75 && Math.abs(c.y - (p.y + 0.8)) < 1.1) { c.got = true; c.m.visible = false; const v = c.gem ? 3 : 1; G.earned += v; setCoins(); if (c.gem) SFX.gem(); else SFX.coin(); }
   const gt = w.gates.find((k) => !k.open);
   if (gt && !gt.asked && p.ground && Math.abs(p.x - gt.x) < 1.7 && p.z < gt.z + 2.6 && p.z > gt.z) { gt.asked = true; p.dir = Math.PI; SFX.hoot(); ask(gt); return; }
   if (!gt && p.ground && Math.hypot(p.x - w.chest.x, p.z - w.chest.z) < 2.3) win();
@@ -497,8 +505,7 @@ $('#bSay').onclick = sayQ;
 const answer = () => {
   if (!Q || Q.done || Q.sel < 0) return; const { q, gate } = Q, ob = $('#opts'), b = ob.querySelector(`.op[data-i="${Q.sel}"]`);
   if (Q.sel === q.ans) {
-    Q.done = true; b.classList.remove('sel'); b.classList.add('good'); SFX.ok(); confetti();
-    const bonus = Q.tries === 0 ? 5 : 2; S.coins += bonus; G.earned += bonus; setCoins(); save(); G.cheer = 1.4;
+    Q.done = true; b.classList.remove('sel'); b.classList.add('good'); SFX.ok(); G.cheer = 1.4;
     Voice.play('c-praise' + (1 + gate.idx % 3) + '.mp3').then(() => setTimeout(() => {
       show('#quiz', false); setShift(false); gate.open = true; SFX.door(); drawDots(); G.faceCam = 0; G.mode = 'run'; show('#bJump'); show('#joy'); Q = null;
     }, 350));
@@ -514,15 +521,15 @@ $('#bOk').onclick = answer;
 const confetti = () => { const c = $('#confetti'); for (let i = 0; i < 26; i++) { const p = el('i'); p.style.left = Math.random() * 100 + '%'; p.style.background = ['#ff6b6b', '#ffd43b', '#51cf66', '#339af0', '#f783ac'][i % 5]; p.style.animationDuration = 1.2 + Math.random() * 1.4 + 's'; c.appendChild(p); setTimeout(() => p.remove(), 2800); } };
 const win = () => {
   G.mode = 'win'; G.faceCam = 1; G.cheer = 6; G.lidOpen = 1; SFX.chest(); ['#joy', '#bJump', '#tip'].forEach((i) => show(i, false)); SFX.win(); confetti();
-  const b = G.book, st = G.wrong === 0 ? 3 : G.wrong <= 2 ? 2 : 1, it = ITEM[b.gift], fresh = !S.own.includes(b.gift);
-  const sk = skey(b, G.lesson); S.stars[sk] = Math.max(S.stars[sk] || 0, st); S.coins += 10; G.earned += 10;
+  const b = G.book, it = ITEM[b.gift], fresh = !S.own.includes(b.gift);
+  const sk = skey(b, G.lesson); if (!S.stars[sk]) { S.stars[sk] = 1; G.earned += 5; } S.coins += G.earned; // النقاط تُسجَّل هنا فقط: عند إكمال الدرس
   if (fresh) { S.own.push(b.gift); S.av[it.slot] = b.gift; }
   save(); setCoins();
   const DH = window.DIRHAM, dhIt = DH && b.id !== 'islamic' && DH.earn('p3', 'play:' + sk) ? DH.take('p3') : null;
   setTimeout(() => {
     const wd = $('#wDh'); if (wd) { wd.hidden = !dhIt; if (dhIt) wd.innerHTML = '<img src="' + DH.url(dhIt.id) + '" alt=""><span>وَمُلْصَقٌ فِي صُنْدُوقِكَ: ' + dhIt.n + '</span>'; }
     confetti(); $('#wGift').textContent = fresh ? it.icon : '🏆'; $('#wTitle').textContent = fresh ? it.name : 'أَحْسَنْتَ يَا بَطَلُ!';
-    $('#wStars').textContent = stars(st); $('#wCoins').textContent = '+' + AR(G.earned); show('#win');
+    $('#wStars').textContent = stars(1); $('#wCoins').textContent = '+' + AR(G.earned); show('#win');
     Voice.play(fresh ? ['ui:ui-d0faea4f06.mp3', it.audio] : ['c-praise3.mp3', 'c-star1.mp3', 'ui:ui-0ebdead4f0.mp3']);
     if (fresh) refreshAvatar();
   }, 1500);
