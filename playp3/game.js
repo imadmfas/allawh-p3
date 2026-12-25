@@ -256,9 +256,9 @@ const buildWorld = (themeId, seed) => {
     const bm = basic('#ffe066', { transparent: true, opacity: 0.28, depthWrite: false }); gt.beam = cyl(g, 0.9, 0.9, 14, bm, x, 7, z + 1.6, 16);
     gt.arrow = cone(g, 0.35, 0.7, basic('#ffd43b'), x, 6.6, z + 0.5, 4); gt.arrow.rotation.x = 3.14;
   });
-  // لوحات درهم: على جدران البوابات الأولى والثالثة والخامسة، في الجهة الأوسع من الجدار، مواجهةً للاعب
+  // لوحات درهم: على جدران البوابات الخمس، في الجهة الأوسع من الجدار، مواجهةً للاعب
   if (window.DIRHAM && dhOn) gates.forEach((gt) => {
-    if (gt.idx % 2) return; const s = gt.x > 0 ? -1 : 1, bx = gt.x + s * 5.2, q = new T.Group(), id = DHP[((gt.idx >> 1) + seed) % 4], tall = id === 'juice' || id === 'chips';
+    const s = gt.x > 0 ? -1 : 1, bx = gt.x + s * 5.2, q = new T.Group(), id = DHP[(gt.idx + seed) % 4], tall = id === 'juice' || id === 'chips';
     q.position.set(bx, 0, gt.z + 0.55); [-2.2, 2.2].forEach((x) => box(q, 0.18, 5.3, 0.18, 0x495057, x, 2.65, -0.1));
     box(q, 5.6, 3.5, 0.12, 0xf2c94c, 0, 3.7, 0); box(q, 5.3, 3.2, 0.14, 0xffffff, 0, 3.7, 0.02);
     dhPic(q, id, -0.95, 3.7, 0.12, tall ? 2 : 1.4); dhPic(q, 'logo', 1.6, 3.7, 0.12, 2.5); g.add(q);

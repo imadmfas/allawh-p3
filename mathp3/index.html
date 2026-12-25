@@ -339,7 +339,8 @@ const PRAISE = EN ? ['Great!', 'Well done!', 'Super!', 'Excellent!'] : ['أحس�
 const TRY = EN ? 'Try again' : 'حاول مرة أخرى';
 
 /* ---------- الخريطة ---------- */
-const sign = (ui) => (window.DIRHAM && window.DIRHAM.sign && !QUIET ? `<div style="display:flex;justify-content:center;position:relative;z-index:1;margin:18px 0 4px;--dhw:min(210px,56vw)">${window.DIRHAM.sign(ui)}</div>` : '');
+// صور منتجات درهم في كل عالم: صورة أعلاه في جانب، وصورتان أسفله
+const sign = (n, top) => (window.DIRHAM && window.DIRHAM.sign && !QUIET ? `<div style="display:flex;justify-content:${top ? (n % 2 ? 'flex-start' : 'flex-end') : 'center'};align-items:center;gap:16px;position:relative;z-index:1;margin:${top ? '12px 6px 0' : '18px 0 4px'};--dhw:${top ? 'min(130px,34vw)' : 'min(180px,38vw)'}">${top ? window.DIRHAM.sign(n) : window.DIRHAM.sign(n) + window.DIRHAM.sign(n + 1)}</div>` : '');
 function viewMap() {
   const nx = nextLesson();
   const ts = totalStars(), lv = level();
@@ -354,7 +355,7 @@ function viewMap() {
     const done = u.lessons.filter((l) => starsOf(l.id)).length;
     h += `<section class="world" style="--wbg:${w.bg}" id="w${ui}">
       ${w.d.map((d, i) => `<span class="deco" style="top:${15 + ((i * 23) % 70)}%;${i % 2 ? 'left' : 'right'}:${4 + ((i * 7) % 12)}%;animation-delay:${i * 0.7}s">${d}</span>`).join('')}
-      <div class="wh"><span class="we">${w.e}</span><div><b>${esc(u.title)}</b><small>${w.n}</small></div><span class="ring">${AR(done)} / ${AR(u.lessons.length)}</span></div>
+      <div class="wh"><span class="we">${w.e}</span><div><b>${esc(u.title)}</b><small>${w.n}</small></div><span class="ring">${AR(done)} / ${AR(u.lessons.length)}</span></div>${sign(ui + 2, true)}
       <div class="path">`;
     u.lessons.forEach((l, li) => {
       const s = starsOf(l.id), off = [0, 60, 0, -60][li % 4];
